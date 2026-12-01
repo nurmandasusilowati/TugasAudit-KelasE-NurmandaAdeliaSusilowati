@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diorama 3D Interaktif Audit: Supermarket, Kantor & Logistik (Chapter 18)</title>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Three.js, OrbitControls, & TWEEN via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #1e2235;
+      --card-bg: rgba(255, 255, 255, 0.94);
+      --card-border: rgba(200, 210, 235, 0.8);
+      --pastel-blue: #5B7CE6;
+      --pastel-purple: #8B5CF6;
+      --pastel-pink: #EC4899;
+      --pastel-teal: #0D9488;
+      --pastel-amber: #D97706;
+      --text-dark: #1E293B;
+      --text-muted: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-dark);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #webgl-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* HEADER OVERLAY */
+    .header-panel {
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      z-index: 10;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 22px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25);
+      max-width: 440px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: #EDE9FE;
+      color: var(--pastel-purple);
+      margin-bottom: 6px;
+    }
+
+    .header-panel h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-dark);
+      line-height: 1.3;
+    }
+
+    .header-panel p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    /* NAVIGATION BUTTONS */
+    .nav-panel {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      padding: 6px;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      border-radius: 24px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94A3B8;
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-dark);
+      background: #F1F5F9;
+    }
+
+    .nav-btn.active {
+      background: #FFFFFF;
+      color: var(--text-dark);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .nav-btn[data-zone="0"].active .dot { background: var(--text-dark); }
+    .nav-btn[data-zone="1"].active .dot { background: var(--pastel-amber); }
+    .nav-btn[data-zone="2"].active .dot { background: var(--pastel-purple); }
+    .nav-btn[data-zone="3"].active .dot { background: var(--pastel-pink); }
+    .nav-btn[data-zone="4"].active .dot { background: var(--pastel-teal); }
+
+    /* DETAIL DRAWER / POPUP PANEL */
+    .info-panel {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      right: 24px;
+      margin: 0 auto;
+      max-width: 900px;
+      z-index: 10;
+      background: var(--card-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px 26px;
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.3);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .info-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      padding: 4px 12px;
+      border-radius: 12px;
+      color: #FFFFFF;
+      background: var(--pastel-purple);
+    }
+
+    .info-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .info-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+
+    .info-box h4 {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--pastel-purple);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-box p {
+      font-size: 12px;
+      color: var(--text-dark);
+      line-height: 1.55;
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      z-index: 5;
+      font-size: 11px;
+      font-weight: 600;
+      color: #E2E8F0;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .nav-panel {
+        top: auto;
+        bottom: 240px;
+        right: 16px;
+        left: 16px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .info-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .header-panel {
+        max-width: calc(100% - 32px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- WebGL Three.js Container -->
+  <div id="webgl-container"></div>
+
+  <!-- Header Info -->
+  <div class="header-panel">
+    <div class="header-badge">Chapter 18 Audit Arens</div>
+    <h1>Diorama Audit Supermarket & Kantor</h1>
+    <p>Simulasi alur transaksi pengadaan fisik: dari kedatangan truk ekspedisi di jalan raya, gudang barang supermarket, verifikasi akuntansi, hingga audit pisah batas akhir tahun.</p>
+  </div>
+
+  <!-- Navigation Panel -->
+  <div class="nav-panel">
+    <button class="nav-btn active" data-zone="0"><span class="dot"></span> Overview</button>
+    <button class="nav-btn" data-zone="1"><span class="dot"></span> 1. Logistik & Truk</button>
+    <button class="nav-btn" data-zone="2"><span class="dot"></span> 2. Gudang & PO</button>
+    <button class="nav-btn" data-zone="3"><span class="dot"></span> 3. Kantor Akuntansi</button>
+    <button class="nav-btn" data-zone="4"><span class="dot"></span> 4. Ruang Kaca Auditor</button>
+  </div>
+
+  <!-- Active Zone Detail Drawer -->
+  <div class="info-panel" id="info-drawer">
+    <div class="info-header">
+      <div class="info-title" id="drawer-title">Ikhtisar Diorama Lingkungan Bisnis Nyata</div>
+      <span class="info-tag" id="drawer-tag">Overview 3D</span>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <h4 id="box-1-title">🚚 Ekosistem Fisik Siklus Akuisisi</h4>
+        <p id="box-1-desc">Alur akuisisi dimulai saat truk pemasok membongkar barang di area penerimaan gudang supermarket dan berakhir saat auditor memeriksa bukti pembayaran di ruang audit.</p>
+      </div>
+      <div class="info-box">
+        <h4 id="box-2-title">💡 Petunjuk Interaksi</h4>
+        <p id="box-2-desc">Klik tombol navigasi di atas atau klik langsung zona miniatur 3D untuk mendekatkan kamera ke figur staf dan dokumen kerja mereka.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-hint">🖱️ Tahan Klik Kiri: Putar | Klik Kanan: Geser | Scroll: Zoom</div>
+
+  <script>
+    /* ========================================================
+       DATA DETAIL 4 ZONA AUDIT
+       ======================================================== */
+    const ZONES_DATA = {
+      0: {
+        tag: "Overview Lingkungan Audit",
+        tagColor: "#1E293B",
+        title: "Ikhtisar Ekosistem Operasional & Audit Chapter 18",
+        box1Title: "🏢 Hubungan Fisik Gudang & Angka Akuntansi",
+        box1Desc: "Siklus pengadaan bukan sekadar angka di komputer, melainkan fisik truk yang datang, barang yang masuk rak supermarket, dan kas yang keluar di bank.",
+        box2Title: "🧭 Navigasi Interaktif",
+        box2Desc: "Pilih tombol zona di atas untuk melihat bagaimana setiap tahap fisik diperiksa pengendalian dan saldonya oleh auditor independen.",
+        camPos: { x: 26, y: 24, z: 28 },
+        targetPos: { x: 0, y: 1.5, z: 0 }
+      },
+      1: {
+        tag: "Zona 1: Jalan Raya & Logistik",
+        tagColor: "#D97706",
+        title: "Kedatangan Truk Ekspedisi & Syarat Pisah Batas FOB",
+        box1Title: "📦 FOB Shipping Point vs Destination",
+        box1Desc: "Jika syarat pengiriman FOB Shipping Point, barang di dalam truk sudah menjadi utang pembeli sejak berangkat dari gudang vendor. Jika FOB Destination, utang baru diakui saat tiba.",
+        box2Title: "🚛 Titik Rawan Pisah Batas (Cutoff)",
+        box2Desc: "Auditor memeriksa dokumen surat jalan ekspedisi pada akhir Desember untuk memastikan barang dalam perjalanan tidak luput dicatat (understatement).",
+        camPos: { x: -16, y: 11, z: -14 },
+        targetPos: { x: -7, y: 2, z: -7 }
+      },
+      2: {
+        tag: "Zona 2: Gudang Supermarket",
+        tagColor: "#8B5CF6",
+        title: "Penerimaan Barang & Penerbitan Receiving Report",
+        box1Title: "📋 Fungsi Petugas Gudang Independen",
+        box1Desc: "Petugas gudang wajib menghitung fisik, mengecek kerusakan, dan menerbitkan Laporan Penerimaan Barang bernomor urut tanpa mengetahui harga barang.",
+        box2Title: "🔒 Pengendalian Internal Gudang",
+        box2Desc: "Pemisahan hak asuh fisik: Staf penerima gudang tidak boleh merangkap sebagai pembuat pesanan pembelian (PO) atau petugas kasir pembayar uang.",
+        camPos: { x: -14, y: 12, z: 14 },
+        targetPos: { x: -6, y: 2, z: 6 }
+      },
+      3: {
+        tag: "Zona 3: Kantor Akuntansi",
+        tagColor: "#EC4899",
+        title: "Pencatatan Utang & Verifikasi Three-Way Match",
+        box1Title: "📑 Pencocokan Tiga Dokumen Kunci",
+        box1Desc: "Bagian akuntansi mencocokkan Purchase Order (PO) + Receiving Report + Faktur Vendor. Tagihan baru dimasukkan ke daftar utang jika ketiga data ini klop 100%.",
+        box2Title: "🚫 Pencegahan Bayar Ganda",
+        box2Desc: "Setelah kas/cek dibayarkan ke pemasok, bundel voucher wajib dicap stempel 'PAID' atau dilubangi agar tidak disalahgunakan untuk pembayaran ganda.",
+        camPos: { x: 14, y: 11, z: -14 },
+        targetPos: { x: 6, y: 2, z: -6 }
+      },
+      4: {
+        tag: "Zona 4: Ruang Kaca Auditor",
+        tagColor: "#0D9488",
+        title: "Investigasi Substantif & Search for Unrecorded Liabilities",
+        box1Title: "🕵️ Pelacakan Utang yang Belum Dicatat",
+        box1Desc: "Auditor memeriksa bukti kas keluar di bulan Januari untuk membongkar faktur bulan Desember yang sengaja disembunyikan agar laba tampak tinggi.",
+        box2Title: "✉️ Konfirmasi Saldo Nol (Zero-Balance)",
+        box2Desc: "Auditor mengirim surat konfirmasi ke vendor langganan besar yang saldonya dicatat Rp 0 di neraca klien guna memastikan tidak ada utang yang disembunyikan.",
+        camPos: { x: 14, y: 12, z: 14 },
+        targetPos: { x: 6, y: 2, z: 6 }
+      }
+    };
+
+    /* ========================================================
+       SCENE, CAMERA, & RENDERER THREE.JS
+       ======================================================== */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1e2d); // Langit malam hangat kontras tinggi
+    scene.fog = new THREE.FogExp2(0x1a1e2d, 0.014);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(26, 24, 28);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2.08;
+    controls.minDistance = 8;
+    controls.maxDistance = 55;
+    controls.target.set(0, 1.5, 0);
+
+    /* ========================================================
+       PENCAHAYAAN PROFESIONAL & TEGAS (WARM STUDIO CONTRAST)
+       ======================================================== */
+    const ambientLight = new THREE.AmbientLight(0xd4dcff, 0.65);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xfff5ea, 0x1e2538, 0.55);
+    hemiLight.position.set(0, 35, 0);
+    scene.add(hemiLight);
+
+    const mainLight = new THREE.DirectionalLight(0xfffaed, 1.2);
+    mainLight.position.set(25, 40, 22);
+    mainLight.castShadow = true;
+    mainLight.shadow.mapSize.width = 2048;
+    mainLight.shadow.mapSize.height = 2048;
+    mainLight.shadow.camera.near = 0.5;
+    mainLight.shadow.camera.far = 100;
+    const d = 26;
+    mainLight.shadow.camera.left = -d;
+    mainLight.shadow.camera.right = d;
+    mainLight.shadow.camera.top = d;
+    mainLight.shadow.camera.bottom = -d;
+    mainLight.shadow.bias = -0.0004;
+    scene.add(mainLight);
+
+    /* Lampu aksen interior per zona */
+    const truckWarmLight = new THREE.PointLight(0xf59e0b, 0.8, 18);
+    truckWarmLight.position.set(-8, 4, -8);
+    scene.add(truckWarmLight);
+
+    const warehouseLight = new THREE.PointLight(0x818cf8, 0.8, 18);
+    warehouseLight.position.set(-8, 5, 8);
+    scene.add(warehouseLight);
+
+    const officeLight = new THREE.PointLight(0xf472b6, 0.8, 18);
+    officeLight.position.set(8, 4.5, -8);
+    scene.add(officeLight);
+
+    const auditRoomLight = new THREE.PointLight(0x2dd4bf, 0.9, 18);
+    auditRoomLight.position.set(8, 4.5, 8);
+    scene.add(auditRoomLight);
+
+    /* ========================================================
+       PALET MATERIAL (WARM PASTEL + HIGHER CONTRAST)
+       ======================================================== */
+    const mats = {
+      asphalt: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 }),
+      roadLine: new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 }),
+      sidewalk: new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.7 }),
+      woodFloor: new THREE.MeshStandardMaterial({ color: 0xe2d9cc, roughness: 0.4 }),
+      tileFloor: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.3 }),
+      carpetFloor: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }),
+      wallBase: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.6 }),
+      glassClean: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05, transmission: 0.95, thickness: 0.5 }),
+      truckBody: new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.3 }),
+      truckCab: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.2 }),
+      cardboard: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 }),
+      palletWood: new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 }),
+      shelfMetal: new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.4, roughness: 0.4 }),
+      supermarketGoods: [
+        new THREE.MeshStandardMaterial({ color: 0xef4444 }),
+        new THREE.MeshStandardMaterial({ color: 0x10b981 }),
+        new THREE.MeshStandardMaterial({ color: 0x3b82f6 }),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+      ],
+      skin: new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.6 }),
+      clothesWarehouse: new THREE.MeshStandardMaterial({ color: 0x0284c7 }),
+      clothesAccountant: new THREE.MeshStandardMaterial({ color: 0x7c3aed }),
+      clothesAuditor: new THREE.MeshStandardMaterial({ color: 0x059669 }),
+      paperWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }),
+      pinAmber: new THREE.MeshStandardMaterial({ color: 0xf59e0b }),
+      pinPurple: new THREE.MeshStandardMaterial({ color: 0x8b5cf6 }),
+      pinPink: new THREE.MeshStandardMaterial({ color: 0xec4899 }),
+      pinTeal: new THREE.MeshStandardMaterial({ color: 0x0d9488 })
+    };
+
+    /* ========================================================
+       PLATFORM DASAR DIORAMA 4 KUADRAN
+       ======================================================== */
+    const basePlatform = new THREE.Mesh(
+      new THREE.CylinderGeometry(20, 20.8, 1.4, 64),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+    );
+    basePlatform.position.y = -0.7;
+    basePlatform.receiveShadow = true;
+    scene.add(basePlatform);
+
+    // Sekat pembatas 4 zona
+    const dividerX = new THREE.Mesh(new THREE.BoxGeometry(36, 0.3, 0.4), mats.wallBase);
+    dividerX.position.set(0, 0.15, 0);
+    const dividerZ = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.3, 36), mats.wallBase);
+    dividerZ.position.set(0, 0.15, 0);
+    scene.add(dividerX, dividerZ);
+
+    const interactiveObjects = [];
+
+    /* HELPER: BIKIN KARAKTER ORANG (FIGURINE AUDITOR / STAF) */
+    function createPerson(x, y, z, parent, clothesMat, rotation=0) {
+      const p = new THREE.Group();
+      p.position.set(x, y, z);
+      p.rotation.y = rotation;
+
+      // Kepala
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), mats.skin);
+      head.position.y = 1.45;
+      head.castShadow = true;
+      p.add(head);
+
+      // Badan
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.75, 12), clothesMat);
+      body.position.y = 0.95;
+      body.castShadow = true;
+      p.add(body);
+
+      // Kaki
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.6, 8), mats.asphalt);
+      legL.position.set(-0.12, 0.3, 0);
+      legL.castShadow = true;
+      const legR = legL.clone();
+      legR.position.x = 0.12;
+      p.add(legL, legR);
+
+      parent.add(p);
+      return p;
+    }
+
+    /* HELPER: PIN PENANDA ZONA MELAYANG */
+    function createPin(tintMat) {
+      const pinGroup = new THREE.Group();
+      pinGroup.position.set(0, 6.2, 0);
+      const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 24), tintMat);
+      const pinCone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.85, 24), tintMat);
+      pinCone.rotation.x = Math.PI;
+      pinCone.position.y = -0.42;
+      pinGroup.add(pinHead, pinCone);
+      return pinGroup;
+    }
+
+    // ----------------------------------------------------
+    // ZONA 1 (KIRI-BELAKANG): JALAN RAYA & TRUK LOGISTIK
+    // ----------------------------------------------------
+    const zone1 = new THREE.Group();
+    zone1.position.set(-8, 0, -8);
+    zone1.userData.zoneId = 1;
+    scene.add(zone1);
+    interactiveObjects.push(zone1);
+
+    // Aspal Jalan Raya
+    const road = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 16), mats.asphalt);
+    road.receiveShadow = true;
+    zone1.add(road);
+
+    // Garis Marka Jalan Kuning
+    const line1 = new THREE.Mesh(new THREE.BoxGeometry(14, 0.12, 0.35), mats.roadLine);
+    line1.position.set(0, 0.02, -3.5);
+    zone1.add(line1);
+
+    // Truk Kontainer Ekspedisi
+    const truck = new THREE.Group();
+    truck.position.set(0, 0, 0);
+    truck.rotation.y = -0.2;
+
+    const truckBox = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.2, 3.0), mats.truckBody);
+    truckBox.position.set(-0.8, 2.2, 0);
+    truckBox.castShadow = true;
+    truck.add(truckBox);
+
+    const truckCab = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.8), mats.truckCab);
+    truckCab.position.set(3.4, 1.7, 0);
+    truckCab.castShadow = true;
+    truck.add(truckCab);
+
+    // Roda Truk
+    const wheelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.4, 16);
+    wheelGeo.rotateX(Math.PI / 2);
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+    const wheelPos = [[-3, 0.5, 1.5], [-1.2, 0.5, 1.5], [3, 0.5, 1.5], [-3, 0.5, -1.5], [-1.2, 0.5, -1.5], [3, 0.5, -1.5]];
+    wheelPos.forEach(wp => {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.position.set(...wp);
+      w.castShadow = true;
+      truck.add(w);
+    });
+    zone1.add(truck);
+
+    // Palet & Kardus di Belakang Truk (FOB Shipping Point)
+    for(let i=0; i<4; i++) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 1.0), mats.cardboard);
+      box.position.set(-4.8, 0.5 + (i > 2 ? 0.9 : 0), -1.2 + (i%3)*1.2);
+      box.castShadow = true;
+      zone1.add(box);
+    }
+    const pin1 = createPin(mats.pinAmber);
+    zone1.add(pin1);
+    zone1.userData.pin = pin1;
+
+    // ----------------------------------------------------
+    // ZONA 2 (KIRI-DEPAN): GUDANG PENERIMAAN SUPERMARKET
+    // ----------------------------------------------------
+    const zone2 = new THREE.Group();
+    zone2.position.set(-8, 0, 8);
+    zone2.userData.zoneId = 2;
+    scene.add(zone2);
+    interactiveObjects.push(zone2);
+
+    // Lantai Gudang/Supermarket
+    const whFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 16), mats.tileFloor);
+    whFloor.receiveShadow = true;
+    zone2.add(whFloor);
+
+    // Rak Barang Supermarket (Shelving Racks)
+    function createShelf(x, z) {
+      const shelf = new THREE.Group();
+      shelf.position.set(x, 0, z);
+      const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 3.8, 1.4), mats.shelfMetal);
+      frameL.position.set(-2.0, 1.9, 0);
+      const frameR = frameL.clone();
+      frameR.position.x = 2.0;
+      shelf.add(frameL, frameR);
+
+      for(let lvl=0; lvl<3; lvl++) {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.08, 1.3), mats.shelfMetal);
+        board.position.y = 0.8 + lvl*1.2;
+        board.castShadow = true;
+        shelf.add(board);
+
+        // Barang di atas rak
+        for(let g=0; g<5; g++) {
+          const itemMat = mats.supermarketGoods[g % mats.supermarketGoods.length];
+          const item = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.4), itemMat);
+          item.position.set(-1.5 + g*0.75, board.position.y + 0.34, 0);
+          item.castShadow = true;
+          shelf.add(item);
+        }
+      }
+      return shelf;
+    }
+    zone2.add(createShelf(0, -4.5));
+    zone2.add(createShelf(0, 4.5));
+
+    // Staf Gudang Pegang Clipboard (Receiving Report)
+    const warehouseStaff = createPerson(2.2, 0.05, 0, zone2, mats.clothesWarehouse, -Math.PI / 2);
+    const clipboard = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.05), mats.cardboard);
+    clipboard.position.set(-0.35, 1.0, 0.25);
+    clipboard.rotation.y = 0.4;
+    warehouseStaff.add(clipboard);
+
+    // Palet kayu barang masuk
+    const pallet = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.3, 2.4), mats.palletWood);
+    pallet.position.set(-1.5, 0.18, 0);
+    pallet.castShadow = true;
+    zone2.add(pallet);
+    for(let bx=0; bx<2; bx++) {
+      for(let bz=0; bz<2; bz++) {
+        const cBox = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.8, 0.9), mats.cardboard);
+        cBox.position.set(-1.9 + bx*0.95, 0.75, -0.45 + bz*0.95);
+        cBox.castShadow = true;
+        zone2.add(cBox);
+      }
+    }
+    const pin2 = createPin(mats.pinPurple);
+    zone2.add(pin2);
+    zone2.userData.pin = pin2;
+
+    // ----------------------------------------------------
+    // ZONA 3 (KANAN-BELAKANG): KANTOR AKUNTANSI (THREE-WAY MATCH)
+    // ----------------------------------------------------
+    const zone3 = new THREE.Group();
+    zone3.position.set(8, 0, -8);
+    zone3.userData.zoneId = 3;
+    scene.add(zone3);
+    interactiveObjects.push(zone3);
+
+    // Lantai Kayu Parket Elegan
+    const officeFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 16), mats.woodFloor);
+    officeFloor.receiveShadow = true;
+    zone3.add(officeFloor);
+
+    // Meja Kerja Akuntan L-Shape
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.35, 3.2), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 }));
+    deskTop.position.set(0, 2.2, 0);
+    deskTop.castShadow = true;
+    zone3.add(deskTop);
+
+    // Kaki meja
+    const dLeg1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.2, 3.0), mats.asphalt);
+    dLeg1.position.set(-2.9, 1.1, 0);
+    const dLeg2 = dLeg1.clone();
+    dLeg2.position.x = 2.9;
+    zone3.add(dLeg1, dLeg2);
+
+    // Monitor Komputer & Keyboard
+    const monitor = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 0.1), mats.asphalt);
+    monitor.position.set(0, 3.1, -0.8);
+    monitor.castShadow = true;
+    const monScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.1), mats.truckBody);
+    monScreen.position.set(0, 3.1, -0.74);
+    zone3.add(monitor, monScreen);
+
+    // Bundel 3 Dokumen (PO + RR + Invoice) & Stempel "PAID"
+    for(let d=0; d<3; d++) {
+      const doc = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.05, 1.2), mats.paperWhite);
+      doc.position.set(-1.8 + d*0.7, 2.4 + d*0.04, 0.4);
+      doc.castShadow = true;
+      zone3.add(doc);
+    }
+    const stamp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.5, 16), mats.supermarketGoods[0]);
+    stamp.position.set(1.6, 2.65, 0.5);
+    zone3.add(stamp);
+
+    // Figur Akuntan Sedang Input Data
+    createPerson(0, 0.05, 1.8, zone3, mats.clothesAccountant, Math.PI);
+    const pin3 = createPin(mats.pinPink);
+    zone3.add(pin3);
+    zone3.userData.pin = pin3;
+
+    // ----------------------------------------------------
+    // ZONA 4 (KANAN-DEPAN): RUANG KACA AUDITOR (UNRECORDED LIABILITIES)
+    // ----------------------------------------------------
+    const zone4 = new THREE.Group();
+    zone4.position.set(8, 0, 8);
+    zone4.userData.zoneId = 4;
+    scene.add(zone4);
+    interactiveObjects.push(zone4);
+
+    // Lantai Karpet Biru Tua Ruang Rapat
+    const auditFloor = new THREE.Mesh(new THREE.BoxGeometry(16, 0.1, 16), mats.carpetFloor);
+    auditFloor.receiveShadow = true;
+    zone4.add(auditFloor);
+
+    // Dinding Kaca Transparan Minimalis (The Glass Office)
+    const glassWall1 = new THREE.Mesh(new THREE.BoxGeometry(15, 3.8, 0.12), mats.glassClean);
+    glassWall1.position.set(0, 2.0, -7.5);
+    const glassWall2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.8, 15), mats.glassClean);
+    glassWall2.position.set(-7.5, 2.0, 0);
+    zone4.add(glassWall1, glassWall2);
+
+    // Meja Besar Pemeriksaan Audit
+    const auditDesk = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.35, 4.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
+    auditDesk.position.set(0, 2.2, 0);
+    auditDesk.castShadow = true;
+    zone4.add(auditDesk);
+
+    // Kertas Kerja Terbuka Besar (KKP Audit)
+    const kkpSheet = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.04, 2.6), mats.paperWhite);
+    kkpSheet.position.set(-0.6, 2.41, 0);
+    zone4.add(kkpSheet);
+
+    // Kaca Pembesar Emas Miniatur
+    const magLens = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 24), mats.glassClean);
+    magLens.position.set(-0.8, 2.52, 0.2);
+    const magRim = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 12, 24), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6 }));
+    magRim.rotation.x = Math.PI / 2;
+    magRim.position.copy(magLens.position);
+    zone4.add(magLens, magRim);
+
+    // Binder Arsip Audit & Berkas Pengeluaran Kas Periode Berikutnya
+    const binderCols = [0x5b7ce6, 0x8b5cf6, 0xec4899, 0x0d9488];
+    binderCols.forEach((bc, idx) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.4, 1.1), new THREE.MeshStandardMaterial({ color: bc }));
+      b.position.set(2.0, 2.9, -1.2 + idx*0.45);
+      b.castShadow = true;
+      zone4.add(b);
+    });
+
+    // Figur Auditor Profesional
+    createPerson(0, 0.05, -2.4, zone4, mats.clothesAuditor, 0);
+    const pin4 = createPin(mats.pinTeal);
+    zone4.add(pin4);
+    zone4.userData.pin = pin4;
+
+    /* ========================================================
+       SISTEM INTERAKSI KLIK ZONA (RAYCASTING)
+       ======================================================== */
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    window.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('.header-panel') || e.target.closest('.nav-panel') || e.target.closest('.info-panel')) return;
+
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+
+      const intersects = raycaster.intersectObjects(interactiveObjects, true);
+      if (intersects.length > 0) {
+        let root = intersects[0].object;
+        while (root.parent && !root.userData.zoneId) {
+          root = root.parent;
+        }
+        if (root.userData && root.userData.zoneId) {
+          goToZone(root.userData.zoneId);
+        }
+      }
+    });
+
+    /* ========================================================
+       KAMERA TRANSISI (TWEEN.JS)
+       ======================================================== */
+    function goToZone(zoneId) {
+      const data = ZONES_DATA[zoneId];
+      if (!data) return;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.zone) === zoneId);
+      });
+
+      const drawer = document.getElementById('info-drawer');
+      drawer.style.transform = 'translateY(8px)';
+      drawer.style.opacity = '0.5';
+
+      setTimeout(() => {
+        document.getElementById('drawer-tag').innerText = data.tag;
+        document.getElementById('drawer-tag').style.background = data.tagColor;
+        document.getElementById('drawer-title').innerText = data.title;
+        document.getElementById('box-1-title').innerText = data.box1Title;
+        document.getElementById('box-1-desc').innerHTML = data.box1Desc;
+        document.getElementById('box-2-title').innerText = data.box2Title;
+        document.getElementById('box-2-desc').innerHTML = data.box2Desc;
+
+        drawer.style.transform = 'translateY(0)';
+        drawer.style.opacity = '1';
+      }, 160);
+
+      new TWEEN.Tween(camera.position)
+        .to(data.camPos, 1200)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+
+      new TWEEN.Tween(controls.target)
+        .to(data.targetPos, 1200)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        goToZone(parseInt(btn.dataset.zone));
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* ========================================================
+       ANIMATION LOOP
+       ======================================================== */
+    const pins = [pin1, pin2, pin3, pin4];
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      TWEEN.update();
+      controls.update();
+
+      const time = clock.getElapsedTime();
+
+      // Animasi pin mengapung lembut
+      pins.forEach((p, idx) => {
+        p.position.y = 6.2 + Math.sin(time * 2.5 + idx * 1.5) * 0.22;
+        p.rotation.y = time * 0.8;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

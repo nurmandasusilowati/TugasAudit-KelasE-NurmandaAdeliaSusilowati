@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diorama 3D Interaktif: Audit Siklus Akuisisi & Pembayaran (Chapter 18)</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Three.js, OrbitControls, & TWEEN via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tween.js/18.6.4/tween.umd.js"></script>
+
+  <style>
+    :root {
+      --bg-color: #f5f6fb;
+      --card-bg: rgba(255, 255, 255, 0.88);
+      --card-border: rgba(220, 226, 242, 0.9);
+      --pastel-blue: #7091F5;
+      --pastel-purple: #9772FB;
+      --pastel-pink: #F38BA0;
+      --pastel-teal: #79B4B7;
+      --text-dark: #232946;
+      --text-muted: #5e657b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-color);
+      color: var(--text-dark);
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #webgl-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+
+    /* HEADER OVERLAY */
+    .header-panel {
+      position: absolute;
+      top: 20px;
+      left: 24px;
+      z-index: 10;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px 22px;
+      box-shadow: 0 10px 30px rgba(100, 115, 170, 0.12);
+      max-width: 440px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(112, 145, 245, 0.15), rgba(151, 114, 251, 0.15));
+      color: var(--pastel-purple);
+      margin-bottom: 6px;
+    }
+
+    .header-panel h1 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-dark);
+      line-height: 1.3;
+    }
+
+    .header-panel p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    /* NAVIGATION BUTTONS */
+    .nav-panel {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      padding: 6px;
+      border-radius: 30px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 8px 24px rgba(100, 115, 170, 0.1);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 16px;
+      border-radius: 24px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-btn .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ccc;
+      transition: all 0.25s ease;
+    }
+
+    .nav-btn:hover {
+      color: var(--text-dark);
+      background: rgba(235, 240, 255, 0.6);
+    }
+
+    .nav-btn.active {
+      background: #fff;
+      color: var(--text-dark);
+      box-shadow: 0 4px 12px rgba(112, 145, 245, 0.2);
+    }
+
+    .nav-btn[data-zone="0"].active .dot { background: var(--text-dark); }
+    .nav-btn[data-zone="1"].active .dot { background: var(--pastel-blue); }
+    .nav-btn[data-zone="2"].active .dot { background: var(--pastel-purple); }
+    .nav-btn[data-zone="3"].active .dot { background: var(--pastel-pink); }
+    .nav-btn[data-zone="4"].active .dot { background: var(--pastel-teal); }
+
+    /* DETAIL DRAWER / POPUP PANEL */
+    .info-panel {
+      position: absolute;
+      bottom: 24px;
+      left: 24px;
+      right: 24px;
+      margin: 0 auto;
+      max-width: 880px;
+      z-index: 10;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px 24px;
+      box-shadow: 0 16px 40px rgba(100, 115, 170, 0.16);
+      transition: transform 0.35s ease, opacity 0.35s ease;
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .info-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      color: #fff;
+      background: var(--pastel-purple);
+    }
+
+    .info-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-dark);
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 10px;
+    }
+
+    .info-box {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(225, 230, 245, 0.8);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .info-box h4 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--pastel-purple);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-box p {
+      font-size: 12px;
+      color: var(--text-dark);
+      line-height: 1.5;
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 24px;
+      right: 24px;
+      z-index: 5;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.7);
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .nav-panel {
+        top: auto;
+        bottom: 230px;
+        right: 20px;
+        left: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .info-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .header-panel {
+        max-width: calc(100% - 48px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- WebGL Three.js Container -->
+  <div id="webgl-container"></div>
+
+  <!-- Header Info -->
+  <div class="header-panel">
+    <div class="header-badge">Chapter 18 Audit Arens</div>
+    <h1>Diorama Siklus Akuisisi & Pembayaran</h1>
+    <p>Jelajahi 4 zona meja kerja auditor: dari deteksi risiko bawaan, evaluasi kontrol <i>Three-Way Match</i>, hingga perburuan utang tak tercatat.</p>
+  </div>
+
+  <!-- Navigation Panel -->
+  <div class="nav-panel">
+    <button class="nav-btn active" data-zone="0"><span class="dot"></span> Overview</button>
+    <button class="nav-btn" data-zone="1"><span class="dot"></span> Zona 1: Perencanaan</button>
+    <button class="nav-btn" data-zone="2"><span class="dot"></span> Zona 2: Kontrol & TOC</button>
+    <button class="nav-btn" data-zone="3"><span class="dot"></span> Zona 3: Substantif</button>
+    <button class="nav-btn" data-zone="4"><span class="dot"></span> Zona 4: Opini & AJE</button>
+  </div>
+
+  <!-- Active Zone Detail Drawer -->
+  <div class="info-panel" id="info-drawer">
+    <div class="info-header">
+      <div class="info-title" id="drawer-title">Ikhtisar Meja Kerja General Audit</div>
+      <span class="info-tag" id="drawer-tag">Overview Mode</span>
+    </div>
+    <div class="info-grid">
+      <div class="info-box">
+        <h4 id="box-1-title">🎯 Inti Karakteristik Siklus</h4>
+        <p id="box-1-desc">Audit utang usaha berfokus pada <b>Understatement</b> (kelengkapan pencatatan), berbeda dengan audit piutang yang berfokus pada overstatement (keberadaan piutang fiktif).</p>
+      </div>
+      <div class="info-box">
+        <h4 id="box-2-title">💡 Petunjuk Interaksi</h4>
+        <p id="box-2-desc">Klik tombol navigasi di atas atau klik langsung meja diorama 3D untuk memfokuskan kamera auditor ke zona investigasi yang Anda inginkan.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-hint">🖱️ Tahan Klik Kiri: Putar | Klik Kanan: Geser | Scroll: Zoom</div>
+
+  <script>
+    /* ========================================================
+       DATA & DESKRIPSI 4 ZONA AUDIT CHAPTER 18
+       ======================================================== */
+    const ZONES_DATA = {
+      0: {
+        tag: "Full Diorama Overview",
+        tagColor: "#7091F5",
+        title: "Ikhtisar Seluruh Meja Kerja Pemeriksaan",
+        box1Title: "🔍 Pola Risiko Bawaan Unik",
+        box1Desc: "Fokus auditor ada pada deteksi kewajiban tersembunyi (understatement), faktur vendor fiktif, serta pengujian pisah batas (cutoff) di akhir tahun buku.",
+        box2Title: "🧭 Navigasi Interaktif",
+        box2Desc: "Pilih tombol zona di atas untuk melihat detail prosedur audit: Zona 1 (Perencanaan), Zona 2 (Kontrol), Zona 3 (Substantif), dan Zona 4 (Pelaporan).",
+        camPos: { x: 26, y: 22, z: 28 },
+        targetPos: { x: 0, y: 1, z: 0 }
+      },
+      1: {
+        tag: "Zona 1: Perencanaan & Risiko",
+        tagColor: "#7091F5",
+        title: "Perencanaan Audit & Deteksi Risiko Bawaan (Understatement)",
+        box1Title: "📊 Kalkulator Materialitas & Tren Beban",
+        box1Desc: "Auditor menetapkan batas salah saji yang dapat ditoleransi (TE) dan melakukan prosedur analitis perbandingan fluktuasi beban operasional (reparasi, perjalanan dinas, jasa konsultan).",
+        box2Title: "🚨 Waspada Kasus Fraud Vendor Fiktif",
+        box2Desc: "Belajar dari kasus James Hammes ($8,7M): Akun utang dan beban rentan disusupi faktur fiktif tanpa pengiriman fisik barang yang riil.",
+        camPos: { x: -14, y: 12, z: -14 },
+        targetPos: { x: -7, y: 2, z: -7 }
+      },
+      2: {
+        tag: "Zona 2: Evaluasi Pengendalian & TOC",
+        tagColor: "#9772FB",
+        title: "Uji Pengendalian Internal & Verifikasi Three-Way Match",
+        box1Title: "📑 Gerbang Tiga Dokumen (Three-Way Match)",
+        box1Desc: "Kewajiban hanya boleh diakui jika data pada Purchase Order (PO) + Laporan Penerimaan Barang Gudang + Faktur Tagihan Vendor cocok 100%.",
+        box2Title: "🔴 Titik Lemah Pengendalian Kritis",
+        box2Desc: "Bendera merah berbunyi jika voucher yang lunas tidak distempel 'PAID' (risiko dibayar ganda) atau tidak adanya pemisahan tugas antara pemesan dan penerima barang.",
+        camPos: { x: -14, y: 12, z: 14 },
+        targetPos: { x: -7, y: 2, z: 7 }
+      },
+      3: {
+        tag: "Zona 3: Pengujian Substantif",
+        tagColor: "#F38BA0",
+        title: "Search for Unrecorded Liabilities & Uji Pisah Batas Cutoff",
+        box1Title: "🕵️ Pengeluaran Kas Periode Berikutnya",
+        box1Desc: "Auditor memeriksa bukti kas keluar di bulan Januari/Februari tahun depan untuk mencari tagihan barang yang sudah diterima sebelum 31 Desember tapi belum dicatat utangnya.",
+        box2Title: "📦 Pisah Batas FOB Shipping Point vs Destination",
+        box2Desc: "Mencocokkan tanggal fisik barang masuk gudang dengan syarat pengiriman (FOB) agar persediaan dan utang diakui pada periode tahun buku yang tepat.",
+        camPos: { x: 14, y: 12, z: 14 },
+        targetPos: { x: 7, y: 2, z: 7 }
+      },
+      4: {
+        tag: "Zona 4: Penyelesaian & Opini",
+        tagColor: "#79B4B7",
+        title: "Rekonsiliasi Vendor, Usulan Jurnal Penyesuaian (AJE) & Opini",
+        box1Title: "✉️ Konfirmasi Saldo Nol (Zero-Balance)",
+        box1Desc: "Berbeda dengan piutang, auditor mengirim konfirmasi ke vendor pemasok utama yang saldo akhirnya tertulis Rp 0 untuk memastikan tidak ada faktur yang disembunyikan.",
+        box2Title: "⚖️ Rekapitulasi Usulan Jurnal Koreksi (AJE)",
+        box2Desc: "Semua temuan salah saji material dirangkum dalam lembar Schedule of Proposed AJE sebelum auditor menentukan kelayakan draf laporan opini audit.",
+        camPos: { x: 14, y: 12, z: -14 },
+        targetPos: { x: 7, y: 2, z: -7 }
+      }
+    };
+
+    /* ========================================================
+       INISIALISASI SCENE 3D (THREE.JS)
+       ======================================================== */
+    const container = document.getElementById('webgl-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf5f7fc);
+    scene.fog = new THREE.FogExp2(0xf5f7fc, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(26, 22, 28);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2.08;
+    controls.minDistance = 8;
+    controls.maxDistance = 55;
+    controls.target.set(0, 1, 0);
+
+    /* ========================================================
+       PENCAHAYAAN PASTEL LEMBUT (STUDIO LIGHTING)
+       ======================================================== */
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xeef1ff, 0xfce8ef, 0.6);
+    hemiLight.position.set(0, 30, 0);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(25, 40, 20);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 2048;
+    dirLight.shadow.mapSize.height = 2048;
+    dirLight.shadow.camera.near = 0.5;
+    dirLight.shadow.camera.far = 100;
+    const d = 25;
+    dirLight.shadow.camera.left = -d;
+    dirLight.shadow.camera.right = d;
+    dirLight.shadow.camera.top = d;
+    dirLight.shadow.camera.bottom = -d;
+    dirLight.shadow.bias = -0.0005;
+    scene.add(dirLight);
+
+    /* Lampu aksen pastel */
+    const bluePoint = new THREE.PointLight(0x7091f5, 0.4, 25);
+    bluePoint.position.set(-8, 5, -8);
+    scene.add(bluePoint);
+
+    const purplePoint = new THREE.PointLight(0x9772fb, 0.4, 25);
+    purplePoint.position.set(-8, 5, 8);
+    scene.add(purplePoint);
+
+    const pinkPoint = new THREE.PointLight(0xf38ba0, 0.4, 25);
+    pinkPoint.position.set(8, 5, 8);
+    scene.add(pinkPoint);
+
+    const tealPoint = new THREE.PointLight(0x79b4b7, 0.4, 25);
+    tealPoint.position.set(8, 5, -8);
+    scene.add(tealPoint);
+
+    /* ========================================================
+       MATERIAL PALET PASTEL
+       ======================================================== */
+    const mats = {
+      baseFloor: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }),
+      deskTop: new THREE.MeshStandardMaterial({ color: 0xfdfdfd, roughness: 0.25 }),
+      deskWood: new THREE.MeshStandardMaterial({ color: 0xe6e9f2, roughness: 0.6 }),
+      accentBlue: new THREE.MeshStandardMaterial({ color: 0x7091F5, roughness: 0.4 }),
+      accentPurple: new THREE.MeshStandardMaterial({ color: 0x9772FB, roughness: 0.4 }),
+      accentPink: new THREE.MeshStandardMaterial({ color: 0xF38BA0, roughness: 0.4 }),
+      accentTeal: new THREE.MeshStandardMaterial({ color: 0x79B4B7, roughness: 0.4 }),
+      paperWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }),
+      goldBrass: new THREE.MeshStandardMaterial({ color: 0xdfba73, metalness: 0.5, roughness: 0.3 }),
+      glassTrans: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, roughness: 0.1, transmission: 0.9 })
+    };
+
+    /* Lantai dasar berplatform bertingkat (Island Diorama) */
+    const floorGeo = new THREE.CylinderGeometry(19, 20, 1.2, 64);
+    const floorMesh = new THREE.Mesh(floorGeo, mats.baseFloor);
+    floorMesh.position.y = -0.6;
+    floorMesh.receiveShadow = true;
+    scene.add(floorMesh);
+
+    /* Grid pemisah aksen lantai */
+    const gridHelper = new THREE.GridHelper(34, 34, 0xdce2f2, 0xeef1f8);
+    gridHelper.position.y = 0.01;
+    scene.add(gridHelper);
+
+    /* ========================================================
+       PEMBUATAN ELEMEN 3D 4 ZONA
+       ======================================================== */
+    const interactiveObjects = [];
+
+    function createDesk(x, z, tintMat, label) {
+      const group = new THREE.Group();
+      group.position.set(x, 0, z);
+
+      // Meja Utama
+      const topGeo = new THREE.BoxGeometry(8.5, 0.4, 6.5);
+      const top = new THREE.Mesh(topGeo, mats.deskTop);
+      top.position.y = 2.2;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      group.add(top);
+
+      // Lis Aksen Warna Meja
+      const trimGeo = new THREE.BoxGeometry(8.6, 0.08, 6.6);
+      const trim = new THREE.Mesh(trimGeo, tintMat);
+      trim.position.y = 2.0;
+      group.add(trim);
+
+      // Kaki Meja Modern
+      const legGeo = new THREE.CylinderGeometry(0.12, 0.08, 2.2, 16);
+      const legPositions = [
+        [-3.9, 1.1, -2.9], [3.9, 1.1, -2.9],
+        [-3.9, 1.1, 2.9], [3.9, 1.1, 2.9]
+      ];
+      legPositions.forEach(pos => {
+        const leg = new THREE.Mesh(legGeo, mats.deskWood);
+        leg.position.set(...pos);
+        leg.castShadow = true;
+        group.add(leg);
+      });
+
+      // Pin Penanda Zona Melayang (Pulsing Pin)
+      const pinGroup = new THREE.Group();
+      pinGroup.position.set(0, 5.5, 0);
+      const pinHead = new THREE.Mesh(new THREE.SphereGeometry(0.4, 24, 24), tintMat);
+      const pinCone = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 24), tintMat);
+      pinCone.rotation.x = Math.PI;
+      pinCone.position.y = -0.4;
+      pinGroup.add(pinHead, pinCone);
+      group.add(pinGroup);
+      group.userData.pin = pinGroup;
+
+      scene.add(group);
+      return group;
+    }
+
+    /* Helper: Tumpukan Kertas */
+    function makePaperStack(x, y, z, parent, w=1.2, d=1.6, count=4) {
+      for(let i=0; i<count; i++) {
+        const sheet = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), mats.paperWhite);
+        sheet.position.set(x + (Math.random()*0.06 - 0.03), y + i*0.045, z + (Math.random()*0.06 - 0.03));
+        sheet.rotation.y = (Math.random()*0.15 - 0.075);
+        sheet.castShadow = true;
+        sheet.receiveShadow = true;
+        parent.add(sheet);
+      }
+    }
+
+    // ----------------------------------------------------
+    // ZONA 1 (KIRI-BELAKANG): PERENCANAAN & ANALISIS RISIKO
+    // ----------------------------------------------------
+    const desk1 = createDesk(-7.5, -7.5, mats.accentBlue, "Zona 1");
+    desk1.userData.zoneId = 1;
+    interactiveObjects.push(desk1.children[0]); // Box raycasting
+
+    // Tablet Analitis Grafik
+    const tablet = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 2.4), new THREE.MeshStandardMaterial({ color: 0x1a1d29, roughness: 0.2 }));
+    tablet.position.set(-1.8, 2.45, -0.6);
+    tablet.rotation.y = 0.2;
+    desk1.add(tablet);
+
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.2), mats.accentBlue);
+    screen.rotation.x = -Math.PI / 2;
+    screen.rotation.z = 0.2;
+    screen.position.set(-1.8, 2.5, -0.6);
+    desk1.add(screen);
+
+    // Kalkulator Audit
+    const calc = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.1, 1.3), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+    calc.position.set(0.6, 2.45, -0.8);
+    calc.rotation.y = -0.15;
+    desk1.add(calc);
+
+    // Berkas Map Risiko
+    const folder1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 2.0), mats.accentBlue);
+    folder1.position.set(1.5, 2.46, 0.8);
+    folder1.rotation.y = 0.3;
+    desk1.add(folder1);
+    makePaperStack(-0.4, 2.42, 1.0, desk1, 1.4, 1.8, 6);
+
+    // ----------------------------------------------------
+    // ZONA 2 (KIRI-DEPAN): KONTROL & THREE-WAY MATCH
+    // ----------------------------------------------------
+    const desk2 = createDesk(-7.5, 7.5, mats.accentPurple, "Zona 2");
+    desk2.userData.zoneId = 2;
+    interactiveObjects.push(desk2.children[0]);
+
+    // Papan Alur Kaca Transparan (Flowchart Akrilik)
+    const glassBoard = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.4, 0.1), mats.glassTrans);
+    glassBoard.position.set(0, 3.8, -1.8);
+    desk2.add(glassBoard);
+
+    // Node Simbolik 3 Dokumen (PO -> RR -> Invoice)
+    const nodeGeo = new THREE.BoxGeometry(0.9, 0.6, 0.04);
+    const poNode = new THREE.Mesh(nodeGeo, mats.paperWhite);
+    poNode.position.set(-1.4, 3.8, -1.74);
+    const rrNode = new THREE.Mesh(nodeGeo, mats.paperWhite);
+    rrNode.position.set(0, 3.8, -1.74);
+    const invNode = new THREE.Mesh(nodeGeo, mats.paperWhite);
+    invNode.position.set(1.4, 3.8, -1.74);
+    desk2.add(poNode, rrNode, invNode);
+
+    // Cincin Validasi "Three-Way Match" Bercahaya
+    const ringGeo = new THREE.TorusGeometry(0.55, 0.08, 16, 32);
+    const matchRing = new THREE.Mesh(ringGeo, mats.accentPurple);
+    matchRing.position.set(0, 2.8, -0.6);
+    matchRing.rotation.x = Math.PI / 2.3;
+    desk2.add(matchRing);
+
+    // Bendera Merah Defisiensi Kontrol
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6), mats.goldBrass);
+    flagPole.position.set(2.2, 3.2, 1.2);
+    const flagBanner = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.45, 0.02), mats.accentPink);
+    flagBanner.position.set(2.6, 3.7, 1.2);
+    desk2.add(flagPole, flagBanner);
+    makePaperStack(-1.8, 2.42, 0.6, desk2, 1.3, 1.7, 5);
+
+    // ----------------------------------------------------
+    // ZONA 3 (KANAN-DEPAN): SUBSTANTIF & UNRECORDED LIABILITIES
+    // ----------------------------------------------------
+    const desk3 = createDesk(7.5, 7.5, mats.accentPink, "Zona 3");
+    desk3.userData.zoneId = 3;
+    interactiveObjects.push(desk3.children[0]);
+
+    // Kertas Kerja Besar Terbuka
+    const bigSheet = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.04, 2.6), mats.paperWhite);
+    bigSheet.position.set(-0.5, 2.42, 0);
+    desk3.add(bigSheet);
+
+    // Kaca Pembesar (Magnifying Glass)
+    const glassLens = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 24), mats.glassTrans);
+    glassLens.position.set(-0.8, 2.55, 0.2);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.05, 12, 32), mats.goldBrass);
+    rim.position.set(-0.8, 2.55, 0.2);
+    rim.rotation.x = Math.PI / 2;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.8), mats.goldBrass);
+    handle.rotation.z = Math.PI / 3;
+    handle.position.set(-0.25, 2.55, 0.5);
+    desk3.add(glassLens, rim, handle);
+
+    // Kotak Simbolik Pengiriman Barang (Pisah Batas FOB)
+    const boxGeo = new THREE.BoxGeometry(1.2, 1.0, 1.2);
+    const cargoBox = new THREE.Mesh(boxGeo, new THREE.MeshStandardMaterial({ color: 0xd9b38c, roughness: 0.8 }));
+    cargoBox.position.set(2.2, 2.9, -1.2);
+    cargoBox.rotation.y = 0.4;
+    cargoBox.castShadow = true;
+    desk3.add(cargoBox);
+
+    // Tumpukan Faktur Belum Dicatat
+    makePaperStack(1.8, 2.42, 0.8, desk3, 1.2, 1.5, 8);
+
+    // ----------------------------------------------------
+    // ZONA 4 (KANAN-BELAKANG): OPINI & JURNAL KOREKSI (AJE)
+    // ----------------------------------------------------
+    const desk4 = createDesk(7.5, -7.5, mats.accentTeal, "Zona 4");
+    desk4.userData.zoneId = 4;
+    interactiveObjects.push(desk4.children[0]);
+
+    // Barisan Binder Arsip Audit Warna-Warni Pastel
+    const binderColors = [0x7091F5, 0x9772FB, 0xF38BA0, 0x79B4B7];
+    binderColors.forEach((col, idx) => {
+      const binder = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.6, 1.2), new THREE.MeshStandardMaterial({ color: col }));
+      binder.position.set(-2.2 + idx*0.42, 3.2, -1.4);
+      binder.castShadow = true;
+      desk4.add(binder);
+    });
+
+    // Surat Konfirmasi Utang & Lembar AJE
+    const confirmFolder = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 2.4), mats.accentTeal);
+    confirmFolder.position.set(0.6, 2.45, 0.2);
+    confirmFolder.rotation.y = -0.2;
+    desk4.add(confirmFolder);
+
+    // Stempel Audit Resmi
+    const stampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.2), mats.goldBrass);
+    stampBase.position.set(-0.8, 2.55, 1.2);
+    const stampHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.6), mats.deskWood);
+    stampHandle.position.set(-0.8, 2.9, 1.2);
+    desk4.add(stampBase, stampHandle);
+    makePaperStack(2.0, 2.42, 0.9, desk4, 1.3, 1.7, 4);
+
+    /* ========================================================
+       SISTEM RAYCASTING (KLIK MEJA UNTUK FOKUS ZONA)
+       ======================================================== */
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    window.addEventListener('pointerdown', (e) => {
+      // Abaikan jika klik terjadi di atas panel overlay HTML
+      if (e.target.closest('.header-panel') || e.target.closest('.nav-panel') || e.target.closest('.info-panel')) return;
+
+      mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+
+      const intersects = raycaster.intersectObjects(interactiveObjects);
+      if (intersects.length > 0) {
+        const hitGroup = intersects[0].object.parent;
+        const zoneId = hitGroup.userData.zoneId;
+        if (zoneId) goToZone(zoneId);
+      }
+    });
+
+    /* ========================================================
+       KAMERA TRANSISI DENGAN TWEEN.JS
+       ======================================================== */
+    let currentZone = 0;
+
+    function goToZone(zoneId) {
+      currentZone = zoneId;
+      const data = ZONES_DATA[zoneId];
+      if (!data) return;
+
+      // Update State Tombol Navigasi
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.zone) === zoneId);
+      });
+
+      // Update Panel Informasi
+      const drawer = document.getElementById('info-drawer');
+      drawer.style.transform = 'translateY(8px)';
+      drawer.style.opacity = '0.5';
+
+      setTimeout(() => {
+        document.getElementById('drawer-tag').innerText = data.tag;
+        document.getElementById('drawer-tag').style.background = data.tagColor;
+        document.getElementById('drawer-title').innerText = data.title;
+        document.getElementById('box-1-title').innerText = data.box1Title;
+        document.getElementById('box-1-desc').innerHTML = data.box1Desc;
+        document.getElementById('box-2-title').innerText = data.box2Title;
+        document.getElementById('box-2-desc').innerHTML = data.box2Desc;
+
+        drawer.style.transform = 'translateY(0)';
+        drawer.style.opacity = '1';
+      }, 180);
+
+      // Animasi Kamera Menggunakan TWEEN
+      new TWEEN.Tween(camera.position)
+        .to(data.camPos, 1200)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+
+      new TWEEN.Tween(controls.target)
+        .to(data.targetPos, 1200)
+        .easing(TWEEN.Easing.Cubic.Out)
+        .start();
+    }
+
+    // Pasang Event Listener Tombol Navigasi
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        goToZone(parseInt(btn.dataset.zone));
+      });
+    });
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* ========================================================
+       RENDER LOOP & ANIMASI PIN
+       ======================================================== */
+    const desks = [desk1, desk2, desk3, desk4];
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      TWEEN.update();
+      controls.update();
+
+      const time = clock.getElapsedTime();
+
+      // Animasi pin mengapung lembut
+      desks.forEach((d, i) => {
+        if (d.userData.pin) {
+          d.userData.pin.position.y = 5.4 + Math.sin(time * 2.2 + i * 1.5) * 0.22;
+          d.userData.pin.rotation.y = time * 0.9;
+        }
+      });
+
+      // Rotasi halus cincin Three-Way Match di Zona 2
+      matchRing.rotation.z = time * 0.6;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
