@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alur Audit - Bahasa Super Gampang</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f5f5f5;
+      color: #2d3142;
+      font-family: 'Geist', sans-serif;
+      line-height: 1.5;
+      padding: 3rem;
+      -webkit-font-smoothing: antialiased;
+    }
+    header {
+      margin-bottom: 2.5rem;
+      max-width: 1080px;
+    }
+    .eyebrow {
+      font-family: 'Geist Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #4f5d75;
+      margin-bottom: 0.75rem;
+    }
+    h1 {
+      font-family: 'Instrument Serif', serif;
+      font-size: 2.5rem;
+      font-weight: 400;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+    }
+    .subtitle {
+      font-size: 1rem;
+      color: #4f5d75;
+      max-width: 75ch;
+    }
+    .diagram-container {
+      background-color: transparent;
+      margin-bottom: 3rem;
+      width: 100%;
+      max-width: 1280px;
+      overflow-x: auto;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1.5rem;
+      max-width: 1080px;
+      margin-bottom: 4rem;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid rgba(45, 49, 66, 0.12);
+      border-radius: 6px;
+      padding: 1.5rem;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .card-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+    .card-dot.ink { background-color: #2d3142; }
+    .card-dot.coral { background-color: #eb6c36; }
+    .card-dot.muted { background-color: #4f5d75; }
+    .card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #2d3142;
+    }
+    .card p, .card li {
+      font-size: 0.875rem;
+      color: #4f5d75;
+      margin-bottom: 0.5rem;
+    }
+    .card ul {
+      padding-left: 1.25rem;
+    }
+    footer {
+      max-width: 1080px;
+      border-top: 1px solid rgba(45, 49, 66, 0.10);
+      padding-top: 1rem;
+    }
+    footer p {
+      font-family: 'Geist Mono', monospace;
+      font-size: 0.75rem;
+      color: #7a8399;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <p class="eyebrow">Alur Kerja Praktis Lapangan (Tanpa Jargon)</p>
+    <h1>Cerita Singkat: Cara Auditor Meriksa Ribuan Tagihan</h1>
+    <p class="subtitle">Ini adalah terjemahan langsung dari flowchart 4 Fase dosen dan kasus Bab 15 Arens ke dalam bahasa sehari-hari biar gampang dipahami.</p>
+  </header>
+
+  <div class="diagram-container">
+    <svg width="1280" height="800" viewBox="0 0 1280 800" role="img" aria-labelledby="workflow-title workflow-desc" xmlns="http://www.w3.org/2000/svg">
+      <title id="workflow-title">Workflow Praktis Sampling Audit Berbasis Fase</title>
+      <desc id="workflow-desc">Flowchart 4 kolom (Perencanaan, Pelaksanaan, Evaluasi Kontrol, Respons) yang merinci langkah kerja auditor dari penentuan sampel hingga eskalasi fraud.</desc>
+
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/>
+        </marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/>
+        </marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+      <!-- COLUMN DIVIDERS -->
+      <line x1="330" y1="60" x2="330" y2="680" stroke="rgba(45,49,66,0.10)" stroke-width="1" stroke-dasharray="4,4"/>
+      <line x1="630" y1="60" x2="630" y2="680" stroke="rgba(45,49,66,0.10)" stroke-width="1" stroke-dasharray="4,4"/>
+      <line x1="930" y1="60" x2="930" y2="680" stroke="rgba(45,49,66,0.10)" stroke-width="1" stroke-dasharray="4,4"/>
+
+      <!-- COLUMN HEADERS -->
+      <text x="180" y="72" fill="#4f5d75" font-size="10" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FASE 1: PERSIAPAN</text>
+      <text x="480" y="72" fill="#4f5d75" font-size="10" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FASE 2: TURUN LAPANGAN</text>
+      <text x="780" y="72" fill="#4f5d75" font-size="10" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FASE 3: BIKIN KESIMPULAN</text>
+      <text x="1080" y="72" fill="#eb6c36" font-size="10" font-weight="600" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FASE 4: TINDAKAN DARURAT</text>
+
+      <!-- CONNECTOR LINES -->
+      <!-- 1.1 to 1.2 -->
+      <path d="M 180 240 L 180 312" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- 1.2 to 2.1 -->
+      <path d="M 300 380 L 352 380" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- 2.1 to 2.2 -->
+      <path d="M 480 440 L 480 512" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- 2.2 to 3.1 -->
+      <path d="M 600 580 L 652 580" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- 3.1 to 3.2 -->
+      <path d="M 780 520 L 780 448" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- 3.2 to 4.1 -->
+      <path d="M 900 380 L 952 380" fill="none" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+      <!-- 4.1 to 4.2 -->
+      <path d="M 1080 440 L 1080 512" fill="none" stroke="#eb6c36" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+      <!-- Loop back: 4.2 to 1.1 -->
+      <path d="M 1080 640 L 1080 700 Q 1080 708 1072 708 L 48 708 Q 40 708 40 700 L 40 92 Q 40 84 48 84 L 172 84 Q 180 84 180 92 L 180 112" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4,4" marker-end="url(#arrow)"/>
+
+      <!-- ARROW LABELS -->
+      <rect x="914" y="362" width="60" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="944" y="371" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">ESKALASI!</text>
+
+      <rect x="520" y="696" width="96" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="568" y="705" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">UBAH STRATEGI CEK</text>
+
+
+      <!-- ================= NODES ================= -->
+
+      <!-- NODE 1.1 -->
+      <rect x="60" y="120" width="240" height="120" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="68" y="128" width="60" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.3)" stroke-width="0.8"/>
+      <text x="98" y="138" fill="rgba(45,49,66,0.8)" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 1</text>
+      <text x="180" y="156" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tentukan Target &amp; Aturan</text>
+      <text x="80" y="180" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Target: Ada 5.764 tagihan jualan.</text>
+      <text x="80" y="196" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Aturan: Kita cuma mentolerir salah</text>
+      <text x="80" y="212" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">maksimal 9% (Batas Aman / TER).</text>
+      <text x="80" y="228" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Kalo lewat 9%, sistemnya jelek!</text>
+
+      <!-- NODE 1.2 -->
+      <rect x="60" y="320" width="240" height="120" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="68" y="328" width="60" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.3)" stroke-width="0.8"/>
+      <text x="98" y="338" fill="rgba(45,49,66,0.8)" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 2</text>
+      <text x="180" y="356" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Berapa Banyak yg Dicek?</text>
+      <text x="80" y="380" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Gak mungkin kan ngecek 5.764</text>
+      <text x="80" y="396" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">kertas satu-satu? Jadi, kita hitung</text>
+      <text x="80" y="412" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">pakai rumus dan sepakat cuma</text>
+      <text x="80" y="428" fill="#4f5d75" font-size="11" font-weight="600" font-family="'Geist', sans-serif">ambil 50 - 100 sampel acak aja.</text>
+
+      <!-- NODE 2.1 -->
+      <rect x="360" y="320" width="240" height="120" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="368" y="328" width="60" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.3)" stroke-width="0.8"/>
+      <text x="398" y="338" fill="rgba(45,49,66,0.8)" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 3</text>
+      <text x="480" y="356" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Mulai Cek Dokumen Aslinya</text>
+      <text x="380" y="380" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Ambil 50 tagihan tadi, lalu kita</text>
+      <text x="380" y="396" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">cocokkan sama dokumen aslinya:</text>
+      <text x="380" y="412" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">• Barangnya beneran dikirim ga?</text>
+      <text x="380" y="428" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">• Bosnya udah ngasih tanda tangan?</text>
+
+      <!-- NODE 2.2 -->
+      <rect x="360" y="520" width="240" height="120" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="368" y="528" width="60" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.3)" stroke-width="0.8"/>
+      <text x="398" y="538" fill="rgba(45,49,66,0.8)" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 4</text>
+      <text x="480" y="556" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Waduh, Banyak Kesalahan!</text>
+      <text x="380" y="580" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Dari sampel yg dicek, ternyata</text>
+      <text x="380" y="596" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">banyak masalah ditemuin:</text>
+      <text x="380" y="612" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">1. Admin sering salah ngetik harga.</text>
+      <text x="380" y="628" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">2. Manajer sering kelupaan ttd.</text>
+
+      <!-- NODE 3.1 -->
+      <rect x="660" y="520" width="240" height="120" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="668" y="528" width="60" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.3)" stroke-width="0.8"/>
+      <text x="698" y="538" fill="rgba(45,49,66,0.8)" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 5</text>
+      <text x="780" y="556" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Hitung Skor Raportnya</text>
+      <text x="680" y="580" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Karena sampelnya jelek, kita hitung</text>
+      <text x="680" y="596" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">pakai rumus buat nebak total errornya.</text>
+      <text x="680" y="612" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Hasilnya mengagetkan:</text>
+      <text x="680" y="628" fill="#eb6c36" font-size="11" font-weight="600" font-family="'Geist', sans-serif">Tebakan Total Error (CUER) = 31,6%</text>
+
+      <!-- NODE 3.2 -->
+      <rect x="660" y="320" width="240" height="120" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <rect x="668" y="328" width="60" height="14" rx="2" fill="transparent" stroke="rgba(45,49,66,0.3)" stroke-width="0.8"/>
+      <text x="698" y="338" fill="rgba(45,49,66,0.8)" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 6</text>
+      <text x="780" y="356" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">SISTEM KANTOR JELEK!</text>
+      <text x="680" y="380" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Ingat Aturan di Awal (Batas 9%)?</text>
+      <text x="680" y="396" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Nah, 31,6% itu jauh di atas 9%.</text>
+      <text x="680" y="412" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Kesimpulan: Sistem mereka bobrok.</text>
+      <text x="680" y="428" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Kita gak bisa percaya data mereka.</text>
+
+      <!-- NODE 4.1 -->
+      <rect x="960" y="320" width="240" height="120" rx="6" fill="#fdf0ec" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="968" y="328" width="60" height="14" rx="2" fill="transparent" stroke="rgba(235,108,54,0.4)" stroke-width="0.8"/>
+      <text x="998" y="338" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 7</text>
+      <text x="1080" y="356" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">AWAS ADA PENIPUAN!</text>
+      <text x="980" y="380" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Makin parah, ada 1 tagihan bernilai</text>
+      <text x="980" y="396" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">raksasa tapi dokumennya bodong/hilang.</text>
+      <text x="980" y="412" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Pegawai bilang "cuma keselip", tapi</text>
+      <text x="980" y="428" fill="#4f5d75" font-size="11" font-weight="600" font-family="'Geist', sans-serif">kita curiga ini FAKTUR FIKTIF (Fraud).</text>
+
+      <!-- NODE 4.2 -->
+      <rect x="960" y="520" width="240" height="120" rx="6" fill="#fdf0ec" stroke="#eb6c36" stroke-width="1"/>
+      <rect x="968" y="528" width="60" height="14" rx="2" fill="transparent" stroke="rgba(235,108,54,0.4)" stroke-width="0.8"/>
+      <text x="998" y="538" fill="#eb6c36" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">LANGKAH 8</text>
+      <text x="1080" y="556" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Tindakan Darurat Auditor</text>
+      <text x="980" y="580" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">1. Jangan percaya omongan pegawai.</text>
+      <text x="980" y="596" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">2. Usut jurnal arus uangnya.</text>
+      <text x="980" y="612" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">3. Lapor Bos / Tim Forensik.</text>
+      <text x="980" y="628" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">4. Periksa sisa tagihan JAUH LEBIH KETAT.</text>
+
+      <!-- LEGEND -->
+      <line x1="40" y1="740" x2="1240" y2="740" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <text x="40" y="756" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">KETERANGAN</text>
+      
+      <rect x="120" y="748" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="144" y="757" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Pekerjaan Audit Standar</text>
+
+      <rect x="280" y="748" width="16" height="12" rx="2" fill="#fdf0ec" stroke="#eb6c36" stroke-width="1"/>
+      <text x="304" y="757" fill="#4f5d75" font-size="9" font-family="'Geist', sans-serif">Langkah Ekstrem Saat Ada Kecurangan</text>
+
+    </svg>
+  </div>
+
+  <div class="card-grid">
+    <div class="card">
+      <p class="eyebrow">INTI DARI WORKFLOW INI</p>
+      <div class="card-header">
+        <span class="card-dot ink"></span>
+        <h3>Cuma 4 Alur Simpel</h3>
+      </div>
+      <p>Secara garis besar, dosenmu ngajarin 4 hal aja[cite: 1, 3]:<br>1. <strong>Tentukan Target</strong> (Mau periksa apa & brp byk).<br>2. <strong>Kerjain</strong> (Cocokkin berkas).<br>3. <strong>Bikin Kesimpulan</strong> (Sistemnya bagus/jelek).<br>4. <strong>Kasih Respons</strong> (Kalo jelek/ada indikasi korupsi, langsung ambil tindakan darurat).</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">TER vs CUER</p>
+      <div class="card-header">
+        <span class="card-dot muted"></span>
+        <h3>Batas Aman vs Temuan Asli</h3>
+      </div>
+      <p>Istilah "TER" itu gampangnya "Batas Maksimal Error yang bisa kita maklumi"[cite: 1, 3]. Sedangkan "CUER" itu "Hasil tebakan error nyata di lapangan"[cite: 1, 3]. Kalo hasil nyata (CUER) lebih besar dari batas maklum (TER), ya sistemnya gagal total.</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">SHOCK C6 = FRAUD</p>
+      <div class="card-header">
+        <span class="card-dot coral"></span>
+        <h3>Jangan Gampang Percaya</h3>
+      </div>
+      <p>Pas auditor nemu dokumen penting yang hilang, klien sering <em>ngeles</em> bilang "cuma salah admin". Langkah 7 & 8 ngajarin kita buat jadi auditor skeptis: <strong>Jangan percaya, usut duitnya lari ke mana!</strong>[cite: 1]</p>
+    </div>
+  </div>
+
+  <footer>
+    <p>Bahasa diagram disederhanakan tanpa mengubah logika akademik dosen.</p>
+  </footer>
+</body>
+</html>
